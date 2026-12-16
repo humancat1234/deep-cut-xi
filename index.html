@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Cut XI — Rarest Answer Soccer Trivia</title>
+  <style>
+    :root {
+      --bg: #08120e;
+      --panel: #102019;
+      --panel-light: #172e24;
+      --pitch: #14532d;
+      --pitch-line: rgba(255, 255, 255, 0.35);
+      --accent: #4ade80;
+      --gold: #facc15;
+      --danger: #f87171;
+      --text: #f0fdf4;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #132a20 0%, var(--bg) 75%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+      background: var(--panel);
+      border: 1px solid rgba(74, 222, 128, 0.2);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .logo { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo span { color: var(--accent); }
+
+    .stats-bar { display: flex; gap: 16px; font-weight: 700; font-size: 0.95rem; }
+    .stat-pill {
+      background: var(--panel-light);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Visual Pitch & Shot Meter */
+    .pitch-visual {
+      position: relative;
+      height: 130px;
+      background: repeating-linear-gradient(
+        90deg,
+        #155e33,
+        #155e33 40px,
+        #12512c 40px,
+        #12512c 80px
+      );
+      border: 2px solid var(--pitch-line);
+      border-radius: 12px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .goal-box {
+      position: absolute;
+      right: 0;
+      top: 22px;
+      bottom: 22px;
+      width: 48px;
+      border: 2px solid var(--pitch-line);
+      border-right: none;
+    }
+
+    .goal-net {
+      position: absolute;
+      right: 0;
+      top: 38px;
+      bottom: 38px;
+      width: 14px;
+      background: rgba(255,255,255,0.2);
+      border-left: 3px solid #fff;
+    }
+
+    .ball {
+      position: absolute;
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 26px;
+      transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1), top 0.8s ease;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+    }
+
+    .distance-label {
+      position: absolute;
+      bottom: 8px;
+      left: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: rgba(0,0,0,0.45);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Prompt Card */
+    .prompt-box {
+      background: var(--panel-light);
+      padding: 20px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+
+    .prompt-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    .prompt-text { font-size: 1.3rem; font-weight: 700; line-height: 1.35; }
+
+    .timer-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 999px;
+      margin-top: 16px;
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transition: width 0.1s linear, background-color 0.3s;
+    }
+
+    /* Input Area */
+    .input-row { display: flex; gap: 10px; }
+
+    input[type="text"] {
+      flex: 1;
+      background: #0b1812;
+      border: 2px solid rgba(255,255,255,0.15);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--accent);
+      color: #052e16;
+      border: none;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: var(--panel-light); color: var(--text); border: 1px solid rgba(255,255,255,0.15); }
+
+    .feedback {
+      min-height: 28px;
+      margin-top: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tier-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .tier-100 { background: rgba(250, 204, 21, 0.2); color: var(--gold); border: 1px solid var(--gold); }
+    .tier-60 { background: rgba(74, 222, 128, 0.2); color: var(--accent); border: 1px solid var(--accent); }
+    .tier-30 { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+    .tier-10 { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+    /* Summary & Start Screens */
+    .hidden { display: none !important; }
+
+    .log-list { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; }
+    .log-item {
+      background: var(--panel-light);
+      padding: 12px 16px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .log-q { font-size: 0.82rem; color: var(--muted); }
+    .log-a { font-weight: 700; font-size: 1rem; margin-top: 2px; }
+    .log-best { font-size: 0.78rem; color: var(--gold); margin-top: 2px; }
+
+    .intro-rules {
+      color: var(--muted);
+      line-height: 1.6;
+      margin: 14px 0 22px;
+      font-size: 0.95rem;
+    }
+    .intro-rules strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">DEEP CUT <span>XI</span></div>
+      <div class="stats-bar">
+        <div class="stat-pill" id="round-display">Prompt 1 / 7</div>
+        <div class="stat-pill" id="score-display">0 / 700 pts</div>
+      </div>
+    </header>
+
+    <!-- Pitch Progress Visual -->
+    <div class="pitch-visual">
+      <div class="goal-box"></div>
+      <div class="goal-net"></div>
+      <div class="ball" id="ball">⚽</div>
+      <div class="distance-label" id="zone-label">Own Half • 0 pts</div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+      <h2>Outthink the crowd. Find the deepest cut.</h2>
+      <p class="intro-rules">
+        You have <strong>25 seconds</strong> per prompt to name a valid soccer answer.<br>
+        • <strong>Obvious answers</strong> (e.g. Messi, Real Madrid) = <strong>10 pts</strong> (Tap-in)<br>
+        • <strong>Solid picks</strong> = <strong>30–60 pts</strong> (Outside the box)<br>
+        • <strong>Ultra-rare deep cuts</strong> = <strong>100 pts</strong> (Top Bins — One in a Krillion)<br><br>
+        Your first accepted answer locks in your score. Wrong guesses don't end the round—keep firing until time runs out!
+      </p>
+      <button id="start-btn" style="width:100%;">Kick Off (7 Prompts)</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden">
+      <div class="prompt-box">
+        <div class="prompt-meta">
+          <span id="category-label">Category</span>
+          <span id="time-left">25.0s</span>
+        </div>
+        <div class="prompt-text" id="prompt-text">Loading prompt...</div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timer-fill"></div>
+        </div>
+      </div>
+
+      <form class="input-row" id="answer-form" autocomplete="off">
+        <input type="text" id="answer-input" placeholder="Type a valid soccer answer..." />
+        <button type="submit" id="submit-btn">Shoot</button>
+      </form>
+
+      <div class="feedback" id="feedback">
+        <span id="feedback-msg" style="color: var(--muted);">Skip the first name that pops into your head.</span>
+        <button type="button" class="secondary hidden" id="next-btn" style="padding: 8px 14px; font-size: 0.85rem;">Next →</button>
+      </div>
+    </div>
+
+    <!-- Summary Screen -->
+    <div id="end-screen" class="hidden">
+      <h2 id="final-rank">Full-Time Whistle</h2>
+      <p id="final-sub" style="color: var(--muted); margin-top: 4px;"></p>
+      <div class="log-list" id="log-list"></div>
+      <button id="restart-btn" style="width:100%;">Play Again (New Match)</button>
+    </div>
+  </div>
+
+  <script>
+    // Curated soccer prompts with tiered rarity answers
+    const QUESTION_BANK = [
+      {
+        category: "Club Competitions",
+        prompt: "Name a club that has won the UEFA Champions League / European Cup.",
+        answers: [
+          { names: ["real madrid", "madrid"], pts: 10, tier: "Tap-In" },
+          { names: ["ac milan", "milan", "bayern munich", "bayern", "liverpool", "barcelona", "barca"], pts: 15, tier: "Too Obvious" },
+          { names: ["ajax", "inter milan", "inter", "manchester united", "man united", "man utd", "juventus", "juve", "chelsea", "benfica", "porto"], pts: 30, tier: "Solid Finish" },
+          { names: ["nottingham forest", "forest", "borussia dortmund", "dortmund", "psv", "psv eindhoven", "feyenoord", "marseille", "olympique marseille", "manchester city", "man city", "paris saint germain", "psg"], pts: 60, tier: "Screamer" },
+          { names: ["celtic", "aston villa", "villa", "hamburger sv", "hamburg", "hsv", "steaua bucharest", "steaua", "fcsb", "red star belgrade", "red star", "crvena zvezda"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "World Cup History",
+        prompt: "Name a country that has won the FIFA Men's World Cup.",
+        answers: [
+          { names: ["brazil", "argentina", "france", "germany", "west germany"], pts: 10, tier: "Tap-In" },
+          { names: ["italy", "spain", "england"], pts: 30, tier: "Solid Finish" },
+          { names: ["uruguay"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "Individual Honors",
+        prompt: "Name a player who has won the Men's Ballon d'Or.",
+        answers: [
+          { names: ["lionel messi", "messi", "cristiano ronaldo", "ronaldo", "cr7"], pts: 10, tier: "Tap-In" },
+          { names: ["luka modric", "modric", "karim benzema", "benzema", "rodri", "kaka", "ronaldinho", "zinedine zidane", "zidane", "ronaldo nazario", "r9", "ousmane dembele", "dembele"], pts: 25, tier: "Solid Finish" },
+          { names: ["michel platini", "platini", "johan cruyff", "cruyff", "marco van basten", "van basten", "franz beckenbauer", "beckenbauer", "fabio cannavaro", "cannavaro", "pavel nedved", "nedved", "andriy shevchenko", "shevchenko", "michael owen", "owen", "luis figo", "figo", "rivaldo", "george weah", "weah", "roberto baggio", "baggio", "hristo stoichkov", "stoichkov", "lothar matthaus", "matthaus"], pts: 60, tier: "Screamer" },
+          { names: ["lev yashin", "yashin", "stanley matthews", "matthews", "allan simonsen", "simonsen", "igor belanov", "belanov", "oleg blokhin", "blokhin", "matthias sammer", "sammer", "jean pierre papin", "papin", "ruud gullit", "gullit", "paolo rossi", "rossi", "karl heinz rummenigge", "rummenigge", "kevin keegan", "keegan", "gerd muller", "muller", "gianni rivera", "rivera", "george best", "best", "florian albert", "albert", "bobby charlton", "charlton", "eusebio", "denis law", "law", "josef masopust", "masopust", "omar sivori", "sivori", "luis suarez miramontes", "raymond kopa", "kopa", "alfredo di stefano", "di stefano"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "Premier League",
+        prompt: "Name a club that has won the English Premier League (since 1992).",
+        answers: [
+          { names: ["manchester united", "man united", "man utd", "manchester city", "man city", "arsenal", "chelsea", "liverpool"], pts: 10, tier: "Tap-In" },
+          { names: ["leicester city", "leicester"], pts: 45, tier: "Fan Favorite" },
+          { names: ["blackburn rovers", "blackburn"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "International Kits",
+        prompt: "Name a national team whose primary home shirt is predominantly ORANGE.",
+        answers: [
+          { names: ["netherlands", "holland", "the netherlands"], pts: 10, tier: "Tap-In" },
+          { names: ["ivory coast", "cote d'ivoire", "cote divoire"], pts: 45, tier: "Solid Finish" },
+          { names: ["zambia"], pts: 75, tier: "Screamer" },
+          { names: ["bhutan", "niger"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "Multi-Club Icons",
+        prompt: "Name a player who played for BOTH Barcelona and Real Madrid.",
+        answers: [
+          { names: ["luis figo", "figo", "ronaldo", "ronaldo nazario", "r9"], pts: 10, tier: "Tap-In" },
+          { names: ["luis enrique", "samuel etoo", "eto'o", "etoo", "michael laudrup", "laudrup"], pts: 40, tier: "Solid Finish" },
+          { names: ["javier saviola", "saviola", "bernd schuster", "schuster", "gheorghe hagi", "hagi", "robert prosinecki", "prosinecki", "julen lopetegui", "lopetegui"], pts: 75, tier: "Screamer" },
+          { names: ["alfonso perez", "albert celades", "celades", "miquel soler", "soler", "ricardo zamora", "zamora", "josep samitier", "samitier"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "Tactics & Rules",
+        prompt: "Name a way a player CANNOT be called offside directly from a restart.",
+        answers: [
+          { names: ["throw in", "throw-in", "throw"], pts: 15, tier: "Tap-In" },
+          { names: ["corner kick", "corner"], pts: 35, tier: "Solid Finish" },
+          { names: ["goal kick", "goalkick"], pts: 70, tier: "Screamer" },
+          { names: ["dropped ball", "drop ball"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "South American Giants",
+        prompt: "Name a club that has won the Copa Libertadores.",
+        answers: [
+          { names: ["boca juniors", "boca", "river plate", "river", "flamengo", "santos", "palmeiras"], pts: 10, tier: "Tap-In" },
+          { names: ["sao paulo", "gremio", "cruzeiro", "internacional", "penarol", "nacional", "independiente"], pts: 35, tier: "Solid Finish" },
+          { names: ["corinthians", "fluminense", "botafogo", "atletico mineiro", "estudiantes", "racing", "san lorenzo", "olimpia", "colo colo", "colo-colo", "atletico nacional"], pts: 65, tier: "Screamer" },
+          { names: ["once caldas", "ldu quito", "liga de quito", "argentinos juniors", "velez sarsfield", "velez", "vasco da gama", "vasco"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      },
+      {
+        category: "World Cup Golden Boot",
+        prompt: "Name a player who won the FIFA Men's World Cup Golden Boot (top scorer).",
+        answers: [
+          { names: ["kylian mbappe", "mbappe", "harry kane", "kane", "ronaldo", "ronaldo nazario", "r9", "miroslav klose", "klose"], pts: 10, tier: "Tap-In" },
+          { names: ["james rodriguez", "james", "thomas muller", "muller", "davor suker", "suker", "gary lineker", "lineker", "gerd muller", "eusebio"], pts: 35, tier: "Solid Finish" },
+          { names: ["salvatore schillaci", "toto schillaci", "schillaci", "hristo stoichkov", "stoichkov", "oleg salenko", "salenko", "paolo rossi", "rossi", "mario kempes", "kempes", "just fontaine", "fontaine"], pts: 70, tier: "Screamer" },
+          { names: ["grzegorz lato", "lato", "florian albert", "albert", "garrincha", "vava", "leonel sanchez", "drazen jerkovic", "valentin ivanov", "sandor kocsis", "kocsis", "ademir", "guillermo stabile", "stabile", "oldrich nejedly", "nejedly", "leonidas"], pts: 100, tier: "TOP BINS (100)" }
+        ]
+      }
+    ];
+
+    // Game State
+    let deck = [];
+    let currentIdx = 0;
+    let totalScore = 0;
+    let timer = null;
+    let timeLeft = 25.0;
+    let roundLocked = false;
+    let historyLog = [];
+
+    // DOM Elements
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const endScreen = document.getElementById("end-screen");
+    const roundDisplay = document.getElementById("round-display");
+    const scoreDisplay = document.getElementById("score-display");
+    const categoryLabel = document.getElementById("category-label");
+    const promptText = document.getElementById("prompt-text");
+    const timeLeftEl = document.getElementById("time-left");
+    const timerFill = document.getElementById("timer-fill");
+    const answerForm = document.getElementById("answer-form");
+    const answerInput = document.getElementById("answer-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const feedbackMsg = document.getElementById("feedback-msg");
+    const nextBtn = document.getElementById("next-btn");
+    const ball = document.getElementById("ball");
+    const zoneLabel = document.getElementById("zone-label");
+
+    function normalize(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s-]/g, "")
+        .trim();
+    }
+
+    function updatePitchPosition() {
+      const pct = Math.min(totalScore / 700, 1);
+      // Move ball from left (24px) toward the right goal net
+      ball.style.left = `calc(${pct * 86}% + 20px)`;
+      if (pct >= 0.85) ball.style.top = "36%"; // Top bins!
+      else ball.style.top = "50%";
+
+      let zone = "Own Half";
+      if (totalScore >= 550) zone = "TOP BINS • World Class";
+      else if (totalScore >= 400) zone = "Penalty Box • Clinical";
+      else if (totalScore >= 250) zone = "Final Third • Dangerous";
+      else if (totalScore >= 100) zone = "Midfield • Building Up";
+
+      zoneLabel.textContent = `${zone} • ${totalScore} pts`;
+      scoreDisplay.textContent = `${totalScore} / 700 pts`;
+    }
+
+    function startGame() {
+      deck = [...QUESTION_BANK].sort(() => Math.random() - 0.5).slice(0, 7);
+      currentIdx = 0;
+      totalScore = 0;
+      historyLog = [];
+      updatePitchPosition();
+
+      startScreen.classList.add("hidden");
+      endScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+      loadRound();
+    }
+
+    function loadRound() {
+      roundLocked = false;
+      timeLeft = 25.0;
+      const q = deck[currentIdx];
+
+      roundDisplay.textContent = `Prompt ${currentIdx + 1} / 7`;
+      categoryLabel.textContent = q.category;
+      promptText.textContent = q.prompt;
+      answerInput.value = "";
+      answerInput.disabled = false;
+      submitBtn.disabled = false;
+      nextBtn.classList.add("hidden");
+      feedbackMsg.innerHTML = `<span style="color: var(--muted);">Skip the first name that pops into your head.</span>`;
+      timerFill.style.width = "100%";
+      timerFill.style.backgroundColor = "var(--accent)";
+      answerInput.focus();
+
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          endRound(null, 0, "Time Expired");
+        }
+        timeLeftEl.textContent = `${timeLeft.toFixed(1)}s`;
+        const ratio = (timeLeft / 25) * 100;
+        timerFill.style.width = `${ratio}%`;
+        if (timeLeft < 7) timerFill.style.backgroundColor = "var(--danger)";
+        else if (timeLeft < 14) timerFill.style.backgroundColor = "var(--gold)";
+      }, 100);
+    }
+
+    function checkAnswer(rawInput) {
+      const clean = normalize(rawInput);
+      if (!clean) return null;
+
+      const q = deck[currentIdx];
+      for (const bucket of q.answers) {
+        for (const valid of bucket.names) {
+          if (clean === valid || (clean.length >= 5 && valid.includes(clean))) {
+            return { matched: rawInput.trim(), pts: bucket.pts, tier: bucket.tier };
+          }
+        }
+      }
+      return false;
+    }
+
+    function endRound(userAnswer, pts, tier) {
+      roundLocked = true;
+      clearInterval(timer);
+      answerInput.disabled = true;
+      submitBtn.disabled = true;
+      totalScore += pts;
+      updatePitchPosition();
+
+      const q = deck[currentIdx];
+      const rarestBucket = q.answers[q.answers.length - 1];
+      const sampleDeepCut = rarestBucket.names[0].replace(/\b\w/g, c => c.toUpperCase());
+
+      historyLog.push({
+        prompt: q.prompt,
+        answer: userAnswer || "No valid answer",
+        pts,
+        tier,
+        sampleDeepCut
+      });
+
+      let badgeClass = "tier-10";
+      if (pts === 100) badgeClass = "tier-100";
+      else if (pts >= 60) badgeClass = "tier-60";
+      else if (pts >= 25) badgeClass = "tier-30";
+
+      if (pts > 0) {
+        feedbackMsg.innerHTML = `<span><span class="tier-badge ${badgeClass}">${tier}</span> &nbsp;+${pts} pts! (100pt example: <strong>${sampleDeepCut}</strong>)</span>`;
+      } else {
+        feedbackMsg.innerHTML = `<span style="color: var(--danger);">0 pts — Time's up! (100pt example: <strong>${sampleDeepCut}</strong>)</span>`;
+      }
+
+      nextBtn.textContent = currentIdx === 6 ? "See Match Report →" : "Next Prompt →";
+      nextBtn.classList.remove("hidden");
+      nextBtn.focus();
+    }
+
+    answerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (roundLocked) return;
+      const val = answerInput.value;
+      const result = checkAnswer(val);
+
+      if (result) {
+        endRound(result.matched, result.pts, result.tier);
+      } else if (val.trim() !== "") {
+        feedbackMsg.innerHTML = `<span style="color: var(--danger);">Not accepted — try another name before the clock runs out!</span>`;
+        answerInput.select();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      currentIdx++;
+      if (currentIdx < 7) loadRound();
+      else showSummary();
+    });
+
+    function showSummary() {
+      gameScreen.classList.add("hidden");
+      endScreen.classList.remove("hidden");
+
+      let title = "Sunday League Sub";
+      if (totalScore >= 550) title = "Ballon d'Or Tactician (One in a Krillion)";
+      else if (totalScore >= 400) title = "Champions League Analyst";
+      else if (totalScore >= 250) title = "Solid Squad Player";
+
+      document.getElementById("final-rank").textContent = `${title} — ${totalScore} / 700 pts`;
+      document.getElementById("final-sub").textContent = "Here is how your ball knowledge stacked up across all 7 prompts:";
+
+      const logList = document.getElementById("log-list");
+      logList.innerHTML = historyLog.map((item, i) => `
+        <div class="log-item">
+          <div>
+            <div class="log-q">${i + 1}. ${item.prompt}</div>
+            <div class="log-a">${item.answer}</div>
+            <div class="log-best">100-pt Deep Cut: ${item.sampleDeepCut}</div>
+          </div>
+          <div style="font-weight: 800; color: ${item.pts === 100 ? 'var(--gold)' : 'var(--accent)'}; white-space: nowrap;">
+            +${item.pts} pts
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    document.getElementById("restart-btn").addEventListener("click", startGame);
+  </script>
+</body>
+</html>
